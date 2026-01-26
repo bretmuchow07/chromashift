@@ -1,0 +1,84 @@
+﻿
+Running Gradle task 'assembleRelease'...                        
+flutter : Exception 
+in thread "main" java
+.util.zip.ZipExceptio
+n: zip END header 
+not found
+At line:1 char:1
++ flutter build apk 
+> build_log.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo   
+           : NotSpe  
+  cified: (Excepti   
+ on in th...eader    
+ not found:Strin    
+g) [], RemoteExc    
+eption
+    + FullyQualified 
+   ErrorId : Native  
+  CommandError
+ 
+	at java.base/java.ut
+il.zip.ZipFile$Source
+.findEND(Unknown 
+Source)
+	at java.base/java.ut
+il.zip.ZipFile$Source
+.initCEN(Unknown 
+Source)
+	at java.base/java.ut
+il.zip.ZipFile$Source
+.<init>(Unknown 
+Source)
+	at java.base/java.ut
+il.zip.ZipFile$Source
+.get(Unknown Source)
+	at java.base/java.ut
+il.zip.ZipFile$Cleana
+bleResource.<init>(Un
+known Source)
+	at java.base/java.ut
+il.zip.ZipFile.<init>
+(Unknown Source)
+	at java.base/java.ut
+il.zip.ZipFile.<init>
+(Unknown Source)
+	at java.base/java.ut
+il.zip.ZipFile.<init>
+(Unknown Source)
+	at org.gradle.wrappe
+r.Install.unzip(Insta
+ll.java:214)
+	at org.gradle.wrappe
+r.Install.access$600(
+Install.java:27)
+	at org.gradle.wrappe
+r.Install$1.call(Inst
+all.java:74)
+	at org.gradle.wrappe
+r.Install$1.call(Inst
+all.java:48)
+	at org.gradle.wrappe
+r.ExclusiveFileAccess
+Manager.access(Exclus
+iveFileAccessManager.
+java:65)
+	at org.gradle.wrappe
+r.Install.createDist(
+Install.java:48)
+	at org.gradle.wrappe
+r.WrapperExecutor.exe
+cute(WrapperExecutor.
+java:128)
+	at org.gradle.wrappe
+r.GradleWrapperMain.m
+ain(GradleWrapperMain
+.java:61)
+Running Gradle task 'assembleRelease'...                           432ms
+Gradle task 
+assembleRelease 
+failed with exit 
+code 1
