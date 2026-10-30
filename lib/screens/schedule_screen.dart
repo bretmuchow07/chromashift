@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:file_picker/file_picker.dart';
 import '../providers/app_provider.dart';
 import '../models/types.dart';
 import '../widgets/glass_container.dart';
@@ -11,57 +12,235 @@ import '../constants.dart';
 class ScheduleScreen extends StatelessWidget {
   const ScheduleScreen({super.key});
 
+  void _showAssignWallpaperSheet(
+    BuildContext context,
+    AppProvider provider,
+    TimeSlot slot,
+  ) {
+    final isDarkMode = provider.darkMode;
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDarkMode ? const Color(0xFF0C252B) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final vault = provider.uploadedWallpapers;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Add to ${slot.name}',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: primaryTextColor,
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 20,
+                        color: secondaryTextColor,
+                      ),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (vault.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    alignment: Alignment.center,
+                    child: Column(
+                      children: [
+                        Icon(
+                          LucideIcons.image,
+                          size: 36,
+                          color: secondaryTextColor,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'No wallpapers in your library',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: primaryTextColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Import photos directly from your device.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: secondaryTextColor,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colorPersianOrange,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(LucideIcons.upload, size: 16),
+                          label: const Text('Browse Device'),
+                          onPressed: () async {
+                            final result = await FilePicker.platform.pickFiles(
+                              type: FileType.image,
+                            );
+                            if (result != null && result.files.single.path != null) {
+                              final newWp = Wallpaper(
+                                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                                url: result.files.single.path!,
+                                name: result.files.single.name,
+                              );
+                              provider.addUploadedWallpaper(newWp);
+                              provider.assignWallpaperToSlot(newWp, slot.id);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  Text(
+                    'Select from Wallpapers',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: secondaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 140,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: vault.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (c, idx) {
+                        final wp = vault[idx];
+                        final isAlreadyAssigned = slot.wallpapers.any((w) => w.id == wp.id);
+
+                        return GestureDetector(
+                          onTap: () {
+                            provider.assignWallpaperToSlot(wp, slot.id);
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Added "${wp.name}" to ${slot.name}'),
+                                backgroundColor: colorPersianOrange,
+                              ),
+                            );
+                          },
+                          child: Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: SizedBox(
+                                  width: 80,
+                                  height: 140,
+                                  child: wp.url.startsWith('http')
+                                      ? Image.network(
+                                          wp.url,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Center(
+                                            child: Icon(LucideIcons.imageOff, color: secondaryTextColor),
+                                          ),
+                                        )
+                                      : Image.file(
+                                          File(wp.url),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Center(
+                                            child: Icon(LucideIcons.imageOff, color: secondaryTextColor),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                              if (isAlreadyAssigned)
+                                Positioned.fill(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.55),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Center(
+                                      child: Icon(
+                                        LucideIcons.check,
+                                        color: Colors.white,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
     final isDarkMode = provider.darkMode;
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
 
     return ListView.separated(
-      padding: const EdgeInsets.only(left: 24, right: 24, top: 10, bottom: 80),
-      itemCount: provider.slots.length + 1, // Header + slots
-      separatorBuilder: (ctx, i) => const SizedBox(height: 24),
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 8, bottom: 84),
+      itemCount: provider.slots.length + 1,
+      separatorBuilder: (ctx, i) => const SizedBox(height: 16),
       itemBuilder: (ctx, index) {
         if (index == 0) {
-          // Header
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Scheduling',
+                'Schedule',
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: isDarkMode ? Colors.white : colorGunmetal,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: primaryTextColor,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: colorPersianOrange.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colorPersianOrange.withValues(alpha: 0.3),
-                  ),
+              IconButton(
+                style: IconButton.styleFrom(
+                  backgroundColor: colorPersianOrange.withValues(alpha: 0.15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: GestureDetector(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder:
-                          (context) => EditSlotDialog(
-                            isDarkMode: isDarkMode,
-                            onSave: (newSlot) {
-                              provider.addSlot(newSlot);
-                            },
-                          ),
-                    );
-                  },
-                  child: const Icon(
-                    LucideIcons.plus,
-                    color: colorPersianOrange,
-                    size: 22,
-                  ),
-                ),
+                icon: const Icon(LucideIcons.plus, color: colorPersianOrange, size: 20),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => EditSlotDialog(
+                      isDarkMode: isDarkMode,
+                      onSave: (newSlot) {
+                        provider.addSlot(newSlot);
+                      },
+                    ),
+                  );
+                },
               ),
             ],
           );
@@ -72,6 +251,7 @@ class ScheduleScreen extends StatelessWidget {
           slot: slot,
           isDarkMode: isDarkMode,
           provider: provider,
+          onAddWallpaper: () => _showAssignWallpaperSheet(context, provider, slot),
         );
       },
     );
@@ -82,21 +262,28 @@ class _SlotCard extends StatelessWidget {
   final TimeSlot slot;
   final bool isDarkMode;
   final AppProvider provider;
+  final VoidCallback onAddWallpaper;
 
   const _SlotCard({
     required this.slot,
     required this.isDarkMode,
     required this.provider,
+    required this.onAddWallpaper,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isCurrentActive = slot.id == provider.activeSlotId;
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
     return Opacity(
-      opacity: slot.isEnabled ? 1.0 : 0.5,
+      opacity: slot.isEnabled ? 1.0 : 0.45,
       child: GlassContainer(
         isDarkMode: isDarkMode,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(18),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -104,276 +291,262 @@ class _SlotCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      slot.name,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: isDarkMode ? Colors.white : colorGunmetal,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          slot.name,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: primaryTextColor,
+                          ),
+                        ),
+                        if (isCurrentActive) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: colorPersianOrange.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Active',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: colorPersianOrange,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      '${slot.startTime} — ${slot.endTime}',
+                      '${slot.startTime} – ${slot.endTime} • ${slot.type.displayName}',
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isDarkMode ? colorCaribbeanCurrent : colorBrown,
-                        letterSpacing: 0.5,
+                        fontSize: 13,
+                        color: secondaryTextColor,
                       ),
                     ),
                   ],
                 ),
                 Row(
                   children: [
-                    // Edit Button
-                    GestureDetector(
-                      onTap: () {
+                    IconButton(
+                      icon: Icon(LucideIcons.pencil, size: 16, color: secondaryTextColor),
+                      onPressed: () {
                         showDialog(
                           context: context,
-                          builder:
-                              (context) => EditSlotDialog(
-                                slot: slot,
-                                isDarkMode: isDarkMode,
-                                onSave: (updatedSlot) {
-                                  provider.updateSlot(updatedSlot);
-                                },
-                              ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color:
-                              isDarkMode
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : Colors.grey[200],
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Icon(
-                          LucideIcons.pencil,
-                          size: 18,
-                          color:
-                              isDarkMode
-                                  ? Colors.white70
-                                  : colorCaribbeanCurrent,
-                        ),
-                      ),
-                    ),
-                    // Delete Button
-                    GestureDetector(
-                      onTap: () {
-                        // Confirm deletion
-                        showDialog(
-                          context: context,
-                          builder:
-                              (ctx) => AlertDialog(
-                                backgroundColor:
-                                    isDarkMode
-                                        ? const Color(0xFF1A1A1A)
-                                        : Colors.white,
-                                title: Text(
-                                  'Delete Slot?',
-                                  style: TextStyle(
-                                    color:
-                                        isDarkMode
-                                            ? Colors.white
-                                            : colorGunmetal,
-                                  ),
-                                ),
-                                content: Text(
-                                  'Are you sure you want to delete "${slot.name}"?',
-                                  style: TextStyle(
-                                    color:
-                                        isDarkMode
-                                            ? Colors.white70
-                                            : Colors.black87,
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.of(ctx).pop(),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () {
-                                      provider.removeSlot(slot.id);
-                                      Navigator.of(ctx).pop();
-                                    },
-                                    child: const Text(
-                                      'Delete',
-                                      style: TextStyle(color: Colors.red),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color:
-                              isDarkMode
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : Colors.grey[200],
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          LucideIcons.trash2,
-                          size: 18,
-                          color: Colors.redAccent,
-                        ),
-                      ),
-                    ),
-                    // Scheduling Toggle
-                    GestureDetector(
-                      onTap: () => provider.toggleSlot(slot.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color:
-                              slot.isEnabled
-                                  ? colorPersianOrange
-                                  : isDarkMode
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : Colors.grey[200],
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color:
-                                slot.isEnabled
-                                    ? Colors.transparent
-                                    : Colors.grey.withValues(alpha: 0.3),
+                          builder: (context) => EditSlotDialog(
+                            slot: slot,
+                            isDarkMode: isDarkMode,
+                            onSave: (updatedSlot) {
+                              provider.updateSlot(updatedSlot);
+                            },
                           ),
-                        ),
-                        child: Icon(
-                          LucideIcons.checkCircle2,
-                          size: 20,
-                          color: slot.isEnabled ? Colors.white : Colors.grey,
-                        ),
-                      ),
+                        );
+                      },
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.trash2, size: 16, color: Colors.redAccent),
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: isDarkMode ? const Color(0xFF0C252B) : Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            title: Text(
+                              'Delete Period?',
+                              style: TextStyle(
+                                color: primaryTextColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                              ),
+                            ),
+                            content: Text(
+                              'Are you sure you want to delete "${slot.name}"?',
+                              style: TextStyle(color: secondaryTextColor, fontSize: 14),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                child: const Text('Cancel'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  provider.removeSlot(slot.id);
+                                  Navigator.of(ctx).pop();
+                                },
+                                child: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    ),
+                    const SizedBox(width: 4),
+                    Switch(
+                      value: slot.isEnabled,
+                      onChanged: (_) => provider.toggleSlot(slot.id),
+                      activeColor: Colors.white,
+                      activeTrackColor: colorPersianOrange,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   ],
                 ),
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Wallpapers Row
+            // Wallpapers Carousel or Empty Placeholder
             if (slot.wallpapers.isNotEmpty)
               SizedBox(
-                height: 160,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: slot.wallpapers.length + 1,
-                        separatorBuilder: (c, i) => const SizedBox(width: 16),
-                        itemBuilder: (c, i) {
-                          if (i == slot.wallpapers.length) {
-                            // Add button at end of list
-                            return _AddButton(
-                              isDarkMode: isDarkMode,
-                              onTap: () {
-                                // Usually would open logic to add from gallery
-                              },
-                            );
-                          }
-                          final wp = slot.wallpapers[i];
-                          return Stack(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: SizedBox(
-                                  width: 90,
-                                  height: 160,
-                                  child:
-                                      wp.url.startsWith('http')
-                                          ? Image.network(
-                                            wp.url,
-                                            fit: BoxFit.cover,
-                                          )
-                                          : Image.file(
-                                            File(wp.url),
-                                            fit: BoxFit.cover,
-                                          ),
-                                ),
+                height: 140,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  itemCount: slot.wallpapers.length + 1,
+                  separatorBuilder: (c, i) => const SizedBox(width: 12),
+                  itemBuilder: (c, i) {
+                    if (i == slot.wallpapers.length) {
+                      return GestureDetector(
+                        onTap: onAddWallpaper,
+                        child: Container(
+                          width: 78,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDarkMode ? borderDark : borderLight,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(LucideIcons.plus, size: 22, color: secondaryTextColor),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final wp = slot.wallpapers[i];
+                    final isActiveWp = i == slot.activeWallpaperIndex;
+
+                    return GestureDetector(
+                      onTap: () => provider.setActiveWallpaperForSlot(slot.id, i),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 78,
+                            height: 140,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isActiveWp ? colorPersianOrange : (isDarkMode ? borderDark : borderLight),
+                                width: isActiveWp ? 2.5 : 1,
                               ),
-                              Positioned(
-                                top: -5,
-                                right: -5,
-                                child: GestureDetector(
-                                  onTap:
-                                      () => provider.removeWallpaperFromSlot(
-                                        wp.id,
-                                        slot.id,
-                                      ),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.red,
-                                      shape: BoxShape.circle,
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: wp.url.startsWith('http')
+                                ? Image.network(
+                                    wp.url,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Center(
+                                      child: Icon(LucideIcons.imageOff, color: secondaryTextColor),
                                     ),
-                                    child: const Icon(
-                                      LucideIcons.trash2,
-                                      size: 12,
-                                      color: Colors.white,
+                                  )
+                                : Image.file(
+                                    File(wp.url),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Center(
+                                      child: Icon(LucideIcons.imageOff, color: secondaryTextColor),
                                     ),
+                                  ),
+                          ),
+                          if (isActiveWp)
+                            Positioned(
+                              bottom: 6,
+                              left: 6,
+                              right: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: colorPersianOrange,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  'Current',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
-                            ],
-                          );
-                        },
+                            ),
+                          Positioned(
+                            top: -6,
+                            right: -6,
+                            child: GestureDetector(
+                              onTap: () => provider.removeWallpaperFromSlot(wp.id, slot.id),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  color: Colors.redAccent,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  LucideIcons.x,
+                                  size: 11,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               )
             else
               GestureDetector(
-                onTap: () {
-                  // Navigate to gallery usually, but basic tap here
-                },
+                onTap: onAddWallpaper,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      style:
-                          BorderStyle
-                              .solid, // Dashed unsupported directly easily without pkg, solid fine
-                      color:
-                          isDarkMode
-                              ? colorCaribbeanCurrent.withValues(alpha: 0.3)
-                              : colorPersianOrange.withValues(alpha: 0.3),
-                      width: 2,
+                      color: isDarkMode ? borderDark : borderLight,
+                      width: 1,
                     ),
-                    borderRadius: BorderRadius.circular(24),
-                    color:
-                        isDarkMode
-                            ? colorCaribbeanCurrent.withValues(alpha: 0.05)
-                            : colorPersianOrange.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(14),
+                    color: isDarkMode
+                        ? Colors.white.withValues(alpha: 0.02)
+                        : Colors.black.withValues(alpha: 0.02),
                   ),
-                  child: Column(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.plus,
-                        size: 24,
-                        color: colorCaribbeanCurrent,
+                        size: 18,
+                        color: colorPersianOrange,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(width: 8),
                       Text(
-                        'POPULATE PERIOD',
+                        'Add wallpapers for this period',
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2.0,
-                          color: colorCaribbeanCurrent.withValues(alpha: 0.6),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primaryTextColor,
                         ),
                       ),
                     ],
@@ -381,36 +554,6 @@ class _SlotCard extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AddButton extends StatelessWidget {
-  final bool isDarkMode;
-  final VoidCallback onTap;
-
-  const _AddButton({required this.isDarkMode, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 90,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color:
-                isDarkMode
-                    ? colorCaribbeanCurrent.withValues(alpha: 0.3)
-                    : colorPersianOrange.withValues(alpha: 0.3),
-            width: 2,
-          ),
-        ),
-        child: const Center(
-          child: Icon(LucideIcons.plus, size: 30, color: colorCaribbeanCurrent),
         ),
       ),
     );

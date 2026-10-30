@@ -1,16 +1,16 @@
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'providers/app_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/schedule_screen.dart';
 import 'screens/gallery_screen.dart';
 import 'screens/settings_screen.dart';
 import 'constants.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const ChromaShiftApp());
 }
 
@@ -23,19 +23,20 @@ class ChromaShiftApp extends StatelessWidget {
       create: (_) => AppProvider(),
       child: Consumer<AppProvider>(
         builder: (context, provider, child) {
+          final isDark = provider.darkMode;
           return MaterialApp(
             title: 'ChromaShift',
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
               useMaterial3: true,
+              brightness: isDark ? Brightness.dark : Brightness.light,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: colorPersianOrange,
-                brightness:
-                    provider.darkMode ? Brightness.dark : Brightness.light,
+                brightness: isDark ? Brightness.dark : Brightness.light,
+                surface: isDark ? colorSurfaceDark : colorSurfaceLight,
               ),
-              scaffoldBackgroundColor:
-                  provider.darkMode ? colorGunmetal : const Color(0xFFF9FAFB),
-              fontFamily: 'Roboto', // Default fallback
+              scaffoldBackgroundColor: isDark ? colorGunmetal : const Color(0xFFF8FAFC),
+              fontFamily: 'Roboto',
             ),
             home: const MainScreen(),
           );
@@ -55,73 +56,69 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const ScheduleScreen(),
-    const GalleryScreen(),
-    const SettingsScreen(),
+  final List<Widget> _screens = const [
+    HomeScreen(),
+    ScheduleScreen(),
+    GalleryScreen(),
+    SettingsScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
     final isDarkMode = provider.darkMode;
-
-    // Safety check for index
     final wallpaper = provider.currentWallpaper;
 
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
     return Scaffold(
-      extendBody: true, // For transparency behind navbar if needed
+      extendBody: true,
       body: Stack(
         children: [
-          // Background Wallpaper or Gradient
+          // Background Atmosphere
           AnimatedContainer(
-            duration: const Duration(seconds: 1),
+            duration: const Duration(milliseconds: 600),
             width: double.infinity,
             height: double.infinity,
             decoration: BoxDecoration(
-              color: isDarkMode ? colorGunmetal : const Color(0xFFF9FAFB),
-              image:
-                  wallpaper != null
-                      ? DecorationImage(
-                        image:
-                            wallpaper.url.startsWith('http') ||
-                                    wallpaper.url.startsWith('https')
-                                ? NetworkImage(wallpaper.url)
-                                : FileImage(File(wallpaper.url))
-                                    as ImageProvider,
-                        fit: BoxFit.cover,
-                        colorFilter:
-                            isDarkMode
-                                ? ColorFilter.mode(
-                                  Colors.black.withValues(alpha: 0.7),
-                                  BlendMode.darken,
-                                )
-                                : ColorFilter.mode(
-                                  Colors.white.withValues(alpha: 0.3),
-                                  BlendMode.lighten,
-                                ),
-                      )
-                      : null,
-              gradient:
-                  wallpaper == null
-                      ? LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors:
-                            isDarkMode
-                                ? [
-                                  const Color(0xFF01242D),
-                                  const Color(0xFF2F1D15),
-                                ]
-                                : [
-                                  const Color(0xFFF9FAFB),
-                                  const Color(
-                                    0xFFE29860,
-                                  ).withValues(alpha: 0.2),
-                                ],
-                      )
-                      : null,
+              color: isDarkMode ? colorGunmetal : const Color(0xFFF8FAFC),
+              image: wallpaper != null
+                  ? DecorationImage(
+                      image: (wallpaper.url.startsWith('http://') ||
+                              wallpaper.url.startsWith('https://'))
+                          ? NetworkImage(wallpaper.url)
+                          : FileImage(File(wallpaper.url)) as ImageProvider,
+                      fit: BoxFit.cover,
+                      onError: (exception, stackTrace) {
+                        debugPrint("ChromaShift: Error loading background image: $exception");
+                      },
+                      colorFilter: isDarkMode
+                          ? ColorFilter.mode(
+                              Colors.black.withValues(alpha: 0.8),
+                              BlendMode.darken,
+                            )
+                          : ColorFilter.mode(
+                              Colors.white.withValues(alpha: 0.88),
+                              BlendMode.lighten,
+                            ),
+                    )
+                  : null,
+              gradient: wallpaper == null
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: isDarkMode
+                          ? [
+                              const Color(0xFF041216),
+                              const Color(0xFF071B20),
+                            ]
+                          : [
+                              const Color(0xFFF8FAFC),
+                              const Color(0xFFEDF2F7),
+                            ],
+                    )
+                  : null,
             ),
           ),
 
@@ -130,12 +127,9 @@ class _MainScreenState extends State<MainScreen> {
             bottom: false,
             child: Column(
               children: [
-                // Header
+                // Top App Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -144,40 +138,46 @@ class _MainScreenState extends State<MainScreen> {
                         children: [
                           Image.asset(
                             'assets/images/logo2.png',
-                            height: 32,
+                            height: 28,
                             fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Text(
+                              'ChromaShift',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: primaryTextColor,
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
                             _formatTime(provider.currentTime),
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color:
-                                  isDarkMode
-                                      ? Colors.white.withValues(alpha: 0.6)
-                                      : colorCaribbeanCurrent,
+                              color: secondaryTextColor,
                             ),
                           ),
                         ],
                       ),
                       Row(
                         children: [
-                          _IconButton(
+                          _HeaderAction(
                             icon: LucideIcons.clock,
                             isActive: provider.isSchedulingEnabled,
                             onTap: provider.toggleScheduling,
                             isDarkMode: isDarkMode,
-                            activeColor: colorPersianOrange,
+                            tooltip: provider.isSchedulingEnabled
+                                ? 'Scheduling is Active'
+                                : 'Scheduling is Paused',
                           ),
-                          const SizedBox(width: 12),
-                          _IconButton(
-                            icon:
-                                isDarkMode ? LucideIcons.sun : LucideIcons.moon,
-                            isActive: false, // Just a toggle
+                          const SizedBox(width: 8),
+                          _HeaderAction(
+                            icon: isDarkMode ? LucideIcons.sun : LucideIcons.moon,
+                            isActive: false,
                             onTap: provider.toggleDarkMode,
                             isDarkMode: isDarkMode,
-                            activeColor: colorCaribbeanCurrent,
+                            tooltip: isDarkMode ? 'Switch to Light' : 'Switch to Dark',
                           ),
                         ],
                       ),
@@ -197,130 +197,112 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   String _formatTime(DateTime time) {
-    // HH:mm format
     return "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:${time.second.toString().padLeft(2, '0')}";
   }
 
   Widget _buildNavBar(bool isDarkMode) {
     return Container(
-      margin: const EdgeInsets.only(left: 24, right: 24, bottom: 24),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 12,
-      ), // Increased horizontal padding
+      margin: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color:
-            isDarkMode
-                ? colorGunmetal.withValues(alpha: 0.9)
-                : Colors.white.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(32),
+        color: isDarkMode
+            ? const Color(0xFF0C252B).withValues(alpha: 0.95)
+            : Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color:
-              isDarkMode
-                  ? colorCaribbeanCurrent.withValues(alpha: 0.3)
-                  : colorPersianOrange.withValues(alpha: 0.3),
+          color: isDarkMode ? borderDark : borderLight,
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: isDarkMode ? 0.3 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Row(
-            mainAxisAlignment:
-                MainAxisAlignment
-                    .spaceEvenly, // Changed to spaceEvenly to prevent clipping
-            children: [
-              _NavBarItem(
-                icon: LucideIcons.home,
-                label: "Home",
-                isSelected: _currentIndex == 0,
-                onTap: () => setState(() => _currentIndex = 0),
-                isDarkMode: isDarkMode,
-              ),
-              _NavBarItem(
-                icon: LucideIcons.layers,
-                label: "Schedule",
-                isSelected: _currentIndex == 1,
-                onTap: () => setState(() => _currentIndex = 1),
-                isDarkMode: isDarkMode,
-              ),
-              _NavBarItem(
-                icon: LucideIcons.image,
-                label: "Wallpapers",
-                isSelected: _currentIndex == 2,
-                onTap: () => setState(() => _currentIndex = 2),
-                isDarkMode: isDarkMode,
-              ),
-              _NavBarItem(
-                icon: LucideIcons.settings,
-                label: "Settings",
-                isSelected: _currentIndex == 3,
-                onTap: () => setState(() => _currentIndex = 3),
-                isDarkMode: isDarkMode,
-              ),
-            ],
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _NavBarItem(
+            icon: LucideIcons.home,
+            label: "Home",
+            isSelected: _currentIndex == 0,
+            onTap: () => setState(() => _currentIndex = 0),
+            isDarkMode: isDarkMode,
           ),
-        ),
+          _NavBarItem(
+            icon: LucideIcons.layers,
+            label: "Schedule",
+            isSelected: _currentIndex == 1,
+            onTap: () => setState(() => _currentIndex = 1),
+            isDarkMode: isDarkMode,
+          ),
+          _NavBarItem(
+            icon: LucideIcons.image,
+            label: "Wallpapers",
+            isSelected: _currentIndex == 2,
+            onTap: () => setState(() => _currentIndex = 2),
+            isDarkMode: isDarkMode,
+          ),
+          _NavBarItem(
+            icon: LucideIcons.settings,
+            label: "Settings",
+            isSelected: _currentIndex == 3,
+            onTap: () => setState(() => _currentIndex = 3),
+            isDarkMode: isDarkMode,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _IconButton extends StatelessWidget {
+class _HeaderAction extends StatelessWidget {
   final IconData icon;
   final bool isActive;
   final VoidCallback onTap;
   final bool isDarkMode;
-  final Color activeColor;
+  final String? tooltip;
 
-  const _IconButton({
+  const _HeaderAction({
     required this.icon,
     required this.isActive,
     required this.onTap,
     required this.isDarkMode,
-    required this.activeColor,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
+    final button = GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color:
-              isActive
-                  ? activeColor.withValues(alpha: 0.2)
-                  : isDarkMode
-                  ? Colors.white.withValues(alpha: 0.1)
-                  : const Color(0xFF3E6B75).withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
+          color: isActive
+              ? colorPersianOrange.withValues(alpha: 0.15)
+              : (isDarkMode ? const Color(0xFF133842) : const Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color:
-                isActive
-                    ? activeColor.withValues(alpha: 0.5)
-                    : Colors.transparent,
+            color: isActive ? colorPersianOrange : Colors.transparent,
+            width: 1,
           ),
         ),
         child: Icon(
           icon,
-          size: 20,
-          color:
-              isActive
-                  ? activeColor
-                  : isDarkMode
-                  ? Colors.white.withValues(alpha: 0.8)
-                  : const Color(0xFF3E6B75),
+          size: 18,
+          color: isActive ? colorPersianOrange : secondaryTextColor,
         ),
       ),
     );
+
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: button);
+    }
+    return button;
   }
 }
 
@@ -341,34 +323,29 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        isSelected
-            ? colorPersianOrange
-            : isDarkMode
-            ? Colors.white.withValues(
-              alpha: 0.6,
-            ) // Increased opacity for better visibility
-            : const Color(0xFF3E6B75); // Removed alpha for clearer contrast
+    final activeColor = colorPersianOrange;
+    final inactiveColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
 
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: isSelected ? 26 : 24),
-            const SizedBox(height: 4),
+            Icon(
+              icon,
+              color: isSelected ? activeColor : inactiveColor,
+              size: 22,
+            ),
+            const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                color: color,
-                fontSize: 10,
-                fontWeight:
-                    isSelected
-                        ? FontWeight.w900
-                        : FontWeight.w600, // Adjusted weights
+                color: isSelected ? activeColor : inactiveColor,
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ],

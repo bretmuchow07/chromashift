@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../providers/app_provider.dart';
 import '../widgets/glass_container.dart';
 import '../screens/about_screen.dart';
+import '../services/background_scheduler.dart';
 import '../constants.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -13,203 +14,251 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
     final isDarkMode = provider.darkMode;
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(left: 24, right: 24, top: 10, bottom: 80),
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 8, bottom: 84),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'System Config',
+            'Settings',
             style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isDarkMode ? Colors.white : colorGunmetal,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: primaryTextColor,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
+          // Core Preferences Card
           GlassContainer(
             isDarkMode: isDarkMode,
             child: Column(
               children: [
                 _SettingsToggle(
-                  icon: LucideIcons.bell,
-                  title: 'Adaptive Alerts',
-                  subtitle: 'Sync Notifications',
-                  value: true,
-                  onChanged: (v) {},
+                  icon: LucideIcons.clock,
+                  title: 'Schedule Active',
+                  subtitle: 'Automatically switch wallpapers based on the current period',
+                  value: provider.isSchedulingEnabled,
+                  onChanged: (v) => provider.toggleScheduling(),
                   isDarkMode: isDarkMode,
                 ),
-                const SizedBox(height: 24),
+                Divider(
+                  height: 28,
+                  thickness: 1,
+                  color: isDarkMode ? borderDark : borderLight,
+                ),
                 _SettingsToggle(
-                  icon: LucideIcons.sparkles,
-                  title: 'Neural Smoothing',
-                  subtitle: 'High Quality Transitions',
-                  value: false,
-                  onChanged: (v) {},
+                  icon: LucideIcons.bell,
+                  title: 'Handoff Notifications',
+                  subtitle: 'Show feedback when wallpaper transitions to a new period',
+                  value: provider.adaptiveAlerts,
+                  onChanged: (v) => provider.toggleAdaptiveAlerts(),
+                  isDarkMode: isDarkMode,
+                ),
+                Divider(
+                  height: 28,
+                  thickness: 1,
+                  color: isDarkMode ? borderDark : borderLight,
+                ),
+                _SettingsToggle(
+                  icon: isDarkMode ? LucideIcons.moon : LucideIcons.sun,
+                  title: 'Dark Theme',
+                  subtitle: 'Use deep dark palette across the interface',
+                  value: isDarkMode,
+                  onChanged: (v) => provider.toggleDarkMode(),
                   isDarkMode: isDarkMode,
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
+          Text(
+            'Controls',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: primaryTextColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Actions Card
           GlassContainer(
             isDarkMode: isDarkMode,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'CONFIGURATION PROFILES',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    color: colorPersianOrange,
-                    letterSpacing: 2.0,
-                  ),
+                // Force Apply Wallpaper
+                _ActionTile(
+                  icon: LucideIcons.refreshCw,
+                  title: 'Re-apply Current Wallpaper',
+                  subtitle: 'Push the active wallpaper to device home screen now',
+                  onTap: () async {
+                    if (provider.currentWallpaper == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('No wallpaper assigned to current active slot.'),
+                        ),
+                      );
+                      return;
+                    }
+                    await provider.forceApplyCurrentWallpaper();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Applied active wallpaper to home screen'),
+                          backgroundColor: colorPersianOrange,
+                        ),
+                      );
+                    }
+                  },
+                  isDarkMode: isDarkMode,
                 ),
-                const SizedBox(height: 20),
 
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color:
-                        isDarkMode
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color:
-                          isDarkMode
-                              ? colorCaribbeanCurrent.withValues(alpha: 0.2)
-                              : colorPersianOrange.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Zen Workspace',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: isDarkMode ? Colors.white : colorGunmetal,
-                            ),
+                Divider(
+                  height: 20,
+                  thickness: 1,
+                  color: isDarkMode ? borderDark : borderLight,
+                ),
+
+                // Sync Alarms
+                _ActionTile(
+                  icon: LucideIcons.alarmClock,
+                  title: 'Sync Background Alarms',
+                  subtitle: 'Ensure Android AlarmManager has scheduled the next transition',
+                  onTap: () async {
+                    await BackgroundScheduler.syncSchedule();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Background alarms synchronized with system'),
+                          backgroundColor: colorPersianOrange,
+                        ),
+                      );
+                    }
+                  },
+                  isDarkMode: isDarkMode,
+                ),
+
+                Divider(
+                  height: 20,
+                  thickness: 1,
+                  color: isDarkMode ? borderDark : borderLight,
+                ),
+
+                // Reset Schedule
+                _ActionTile(
+                  icon: LucideIcons.rotateCcw,
+                  title: 'Restore Default Schedule',
+                  subtitle: 'Reset periods to standard Dawn, Morning, Afternoon, Evening, Night',
+                  isDestructive: true,
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: isDarkMode ? const Color(0xFF0C252B) : Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        title: Text(
+                          'Restore Default Periods?',
+                          style: TextStyle(
+                            color: primaryTextColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'LAST ACTIVE 2h AGO',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  isDarkMode
-                                      ? Colors.white.withValues(alpha: 0.4)
-                                      : colorCaribbeanCurrent,
-                            ),
+                        ),
+                        content: Text(
+                          'This will replace your custom slots with the standard 5 periods (Dawn, Morning, Afternoon, Evening, Night).',
+                          style: TextStyle(color: secondaryTextColor, fontSize: 14),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              provider.resetToDefaultSlots();
+                              Navigator.pop(ctx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Schedule restored to defaults'),
+                                ),
+                              );
+                            },
+                            child: const Text('Restore', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
-                      const Icon(
-                        LucideIcons.chevronRight,
-                        color: colorCaribbeanCurrent,
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: colorPersianOrange,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: const Text(
-                    "CHECKPOINT CURRENT STATE",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
+                    );
+                  },
+                  isDarkMode: isDarkMode,
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
+          // About Card
           GlassContainer(
             isDarkMode: isDarkMode,
-            child: GestureDetector(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const AboutScreen()),
               ),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: isDarkMode
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.white.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isDarkMode
-                        ? colorCaribbeanCurrent.withValues(alpha: 0.2)
-                        : colorPersianOrange.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'About ChromaShift',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDarkMode ? Colors.white : colorGunmetal,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF133842) : const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          LucideIcons.info,
+                          color: isDarkMode ? Colors.white70 : colorGunmetal,
+                          size: 18,
+                        ),
                       ),
-                    ),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      color: colorCaribbeanCurrent,
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 14),
+                      Text(
+                        'About ChromaShift',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: primaryTextColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: secondaryTextColor,
+                  ),
+                ],
               ),
             ),
           ),
 
-          const SizedBox(height: 40),
+          const SizedBox(height: 36),
 
           Center(
             child: Text(
-              'ChromaShift v1.1.0 • Ethereal Edition',
+              'ChromaShift v1.0.0',
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 3.0,
-                color:
-                    isDarkMode
-                        ? colorCaribbeanCurrent.withValues(alpha: 0.6)
-                        : colorBrown.withValues(alpha: 0.7),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: secondaryTextColor,
               ),
             ),
           ),
@@ -238,68 +287,130 @@ class _SettingsToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Determine colors based on active/inactive logic or keeping static for UI demo
-    // The previous React app had static "checked" states for UI
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color:
-                    isDarkMode
-                        ? colorPersianOrange.withValues(alpha: 0.1)
-                        : colorPersianOrange.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color:
-                      isDarkMode
-                          ? colorPersianOrange.withValues(alpha: 0.2)
-                          : colorPersianOrange.withValues(alpha: 0.4),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: colorPersianOrange.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: colorPersianOrange, size: 20),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: primaryTextColor,
                 ),
               ),
-              child: Icon(icon, color: colorPersianOrange, size: 22),
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isDarkMode ? Colors.white : colorGunmetal,
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: secondaryTextColor,
                 ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color:
-                        isDarkMode
-                            ? Colors.white.withValues(alpha: 0.5)
-                            : colorCaribbeanCurrent,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
-
+        const SizedBox(width: 8),
         Switch(
           value: value,
           onChanged: onChanged,
           activeColor: Colors.white,
           activeTrackColor: colorPersianOrange,
-          inactiveThumbColor: Colors.white.withValues(alpha: 0.3),
         ),
       ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool isDarkMode;
+  final bool isDestructive;
+
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    required this.isDarkMode,
+    this.isDestructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isDestructive
+                    ? Colors.redAccent.withValues(alpha: 0.12)
+                    : (isDarkMode ? const Color(0xFF133842) : const Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                color: isDestructive ? Colors.redAccent : colorPersianOrange,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDestructive ? Colors.redAccent : primaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: secondaryTextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: secondaryTextColor,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

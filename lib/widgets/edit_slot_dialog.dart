@@ -23,6 +23,7 @@ class _EditSlotDialogState extends State<EditSlotDialog> {
   late TextEditingController _nameController;
   late TimeOfDay _startTime;
   late TimeOfDay _endTime;
+  late TimePeriodType _selectedType;
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -33,15 +34,19 @@ class _EditSlotDialogState extends State<EditSlotDialog> {
     if (widget.slot != null) {
       _startTime = _parseTime(widget.slot!.startTime);
       _endTime = _parseTime(widget.slot!.endTime);
+      _selectedType = widget.slot!.type;
     } else {
       _startTime = const TimeOfDay(hour: 9, minute: 0);
       _endTime = const TimeOfDay(hour: 17, minute: 0);
+      _selectedType = TimePeriodType.morning;
     }
   }
 
   TimeOfDay _parseTime(String timeStr) {
     final parts = timeStr.split(':');
-    return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+    final hour = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 0) : 0;
+    final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    return TimeOfDay(hour: hour, minute: minute);
   }
 
   String _formatTime(TimeOfDay time) {
@@ -62,116 +67,153 @@ class _EditSlotDialogState extends State<EditSlotDialog> {
       initialTime: isStart ? _startTime : _endTime,
       builder: (context, child) {
         return Theme(
-          data:
-              widget.isDarkMode
-                  ? ThemeData.dark().copyWith(
-                    colorScheme: ColorScheme.dark(
-                      primary: colorPersianOrange,
-                      onPrimary: Colors.white,
-                      surface: colorGunmetal,
-                      onSurface: Colors.white,
-                    ),
-                  )
-                  : ThemeData.light().copyWith(
-                    colorScheme: ColorScheme.light(
-                      primary: colorCaribbeanCurrent,
-                      onPrimary: Colors.white,
-                      surface: Colors.white,
-                      onSurface: Colors.black,
-                    ),
+          data: widget.isDarkMode
+              ? ThemeData.dark().copyWith(
+                  colorScheme: const ColorScheme.dark(
+                    primary: colorPersianOrange,
+                    onPrimary: Colors.white,
+                    surface: Color(0xFF0C252B),
+                    onSurface: Colors.white,
                   ),
+                )
+              : ThemeData.light().copyWith(
+                  colorScheme: const ColorScheme.light(
+                    primary: colorPersianOrange,
+                    onPrimary: Colors.white,
+                    surface: Colors.white,
+                    onSurface: textPrimaryLight,
+                  ),
+                ),
           child: child!,
         );
       },
     );
 
-    if (picked != null) {
-      if (mounted) {
-        setState(() {
-          if (isStart) {
-            _startTime = picked;
-          } else {
-            _endTime = picked;
-          }
-        });
-      }
+    if (picked != null && mounted) {
+      setState(() {
+        if (isStart) {
+          _startTime = picked;
+        } else {
+          _endTime = picked;
+        }
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final primaryTextColor = widget.isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = widget.isDarkMode ? textSecondaryDark : textSecondaryLight;
+
     return AlertDialog(
-      backgroundColor:
-          widget.isDarkMode ? const Color(0xFF1A1A1A) : Colors.white,
+      backgroundColor: widget.isDarkMode ? const Color(0xFF0C252B) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        widget.slot == null ? 'Add Time Slot' : 'Edit Time Slot',
+        widget.slot == null ? 'Add Period' : 'Edit Period',
         style: TextStyle(
-          color: widget.isDarkMode ? Colors.white : colorGunmetal,
-          fontWeight: FontWeight.bold,
+          color: primaryTextColor,
+          fontWeight: FontWeight.w700,
+          fontSize: 18,
         ),
       ),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              style: TextStyle(
-                color: widget.isDarkMode ? Colors.white : Colors.black,
-              ),
-              decoration: InputDecoration(
-                labelText: 'Name',
-                labelStyle: TextStyle(
-                  color:
-                      widget.isDarkMode
-                          ? Colors.white.withValues(alpha: 0.6)
-                          : Colors.black54,
-                ),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color:
-                        widget.isDarkMode
-                            ? Colors.white.withValues(alpha: 0.3)
-                            : Colors.black12,
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                style: TextStyle(color: primaryTextColor),
+                decoration: InputDecoration(
+                  labelText: 'Period Name',
+                  hintText: 'e.g. Work, Sunset, Focus',
+                  labelStyle: TextStyle(color: secondaryTextColor),
+                  enabledBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(
+                      color: widget.isDarkMode ? borderDark : borderLight,
+                    ),
+                  ),
+                  focusedBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(
+                      color: colorPersianOrange,
+                      width: 2,
+                    ),
                   ),
                 ),
-                focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color:
-                        widget.isDarkMode
-                            ? colorPersianOrange
-                            : colorCaribbeanCurrent,
-                  ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter a name for this period';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+
+              Text(
+                'Period Type',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: secondaryTextColor,
                 ),
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter a name';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _TimeSelector(
-                  label: 'Start Time',
-                  time: _startTime,
-                  onTap: () => _selectTime(true),
-                  isDarkMode: widget.isDarkMode,
-                ),
-                _TimeSelector(
-                  label: 'End Time',
-                  time: _endTime,
-                  onTap: () => _selectTime(false),
-                  isDarkMode: widget.isDarkMode,
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: TimePeriodType.values.map((type) {
+                  final isSelected = _selectedType == type;
+                  return ChoiceChip(
+                    label: Text(type.displayName),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      if (selected) {
+                        setState(() => _selectedType = type);
+                      }
+                    },
+                    selectedColor: colorPersianOrange.withValues(alpha: 0.2),
+                    backgroundColor: widget.isDarkMode
+                        ? const Color(0xFF071B20)
+                        : const Color(0xFFF1F5F9),
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? colorPersianOrange
+                          : secondaryTextColor,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: isSelected ? colorPersianOrange : (widget.isDarkMode ? borderDark : borderLight),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _TimeSelector(
+                    label: 'Starts at',
+                    time: _startTime,
+                    onTap: () => _selectTime(true),
+                    isDarkMode: widget.isDarkMode,
+                  ),
+                  _TimeSelector(
+                    label: 'Ends at',
+                    time: _endTime,
+                    onTap: () => _selectTime(false),
+                    isDarkMode: widget.isDarkMode,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -179,25 +221,32 @@ class _EditSlotDialogState extends State<EditSlotDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             'Cancel',
-            style: TextStyle(
-              color:
-                  widget.isDarkMode
-                      ? Colors.white.withValues(alpha: 0.6)
-                      : Colors.grey,
-            ),
+            style: TextStyle(color: secondaryTextColor),
           ),
         ),
-        TextButton(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: colorPersianOrange,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
           onPressed: () {
             if (_formKey.currentState!.validate()) {
-              // Create or update slot
+              if (_startTime.hour == _endTime.hour && _startTime.minute == _endTime.minute) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Start time and end time cannot be identical.'),
+                    backgroundColor: Colors.redAccent,
+                  ),
+                );
+                return;
+              }
+
               final newSlot = TimeSlot(
                 id: widget.slot?.id ?? const Uuid().v4(),
-                name: _nameController.text,
+                name: _nameController.text.trim(),
                 startTime: _formatTime(_startTime),
                 endTime: _formatTime(_endTime),
-                // Default to 'morning' type or maintain existing, purely for cosmetic if we used types for visuals
-                type: widget.slot?.type ?? TimePeriodType.morning,
+                type: _selectedType,
                 isEnabled: widget.slot?.isEnabled ?? true,
                 wallpapers: widget.slot?.wallpapers ?? [],
                 activeWallpaperIndex: widget.slot?.activeWallpaperIndex ?? 0,
@@ -207,16 +256,7 @@ class _EditSlotDialogState extends State<EditSlotDialog> {
               Navigator.of(context).pop();
             }
           },
-          child: Text(
-            'Save',
-            style: TextStyle(
-              color:
-                  widget.isDarkMode
-                      ? colorPersianOrange
-                      : colorCaribbeanCurrent,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -238,6 +278,9 @@ class _TimeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
+
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -247,30 +290,25 @@ class _TimeSelector extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              color:
-                  isDarkMode
-                      ? Colors.white.withValues(alpha: 0.6)
-                      : Colors.black54,
+              color: secondaryTextColor,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
+              color: isDarkMode ? const Color(0xFF071B20) : const Color(0xFFF1F5F9),
               border: Border.all(
-                color:
-                    isDarkMode
-                        ? Colors.white.withValues(alpha: 0.2)
-                        : Colors.black12,
+                color: isDarkMode ? borderDark : borderLight,
               ),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDarkMode ? Colors.white : colorGunmetal,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: primaryTextColor,
               ),
             ),
           ),

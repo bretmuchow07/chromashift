@@ -37,7 +37,8 @@ dependencies:
   shared_preferences: ^2.5.3
   provider: ^6.1.5+1
   intl: ^0.20.2
-  lucide_icons: ^0.257.0
+  lucide_icons:
+    path: ./packages/lucide_icons
   file_picker: ^10.3.8
   async_wallpaper:
     path: ./packages/async_wallpaper
@@ -96,3 +97,4 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+

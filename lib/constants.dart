@@ -3,7 +3,7 @@ import 'package:chromashift/models/types.dart';
 
 const String storageKey = 'chromashift-storage-v1';
 
-final List<TimeSlot> defaultSlots = [
+List<TimeSlot> getDefaultSlots() => [
   TimeSlot(
     id: 'dawn',
     name: 'Dawn',
@@ -56,9 +56,25 @@ final List<TimeSlot> defaultSlots = [
   ),
 ];
 
-// Colors
-const Color colorGunmetal = Color(0xFF01242D);
-const Color colorCaribbeanCurrent = Color(0xFF3E6B75);
-const Color colorPersianOrange = Color(0xFFE29860);
+// Backward-compatible getter that returns new instances
+List<TimeSlot> get defaultSlots => getDefaultSlots();
+
+// Theme Colors
+const Color colorGunmetal = Color(0xFF071B20);
+const Color colorSurfaceDark = Color(0xFF0C252B);
+const Color colorSurfaceLight = Colors.white;
+
+const Color colorCaribbeanCurrent = Color(0xFF38808E);
+const Color colorPersianOrange = Color(0xFFDF7B38);
 const Color colorBrown = Color(0xFFA55316);
-const Color colorBistre = Color(0xFF2F1D15);
+const Color colorBistre = Color(0xFF1E140F);
+
+// Accessible Text Colors (WCAG AA Compliant)
+const Color textPrimaryDark = Color(0xFFF8FAFC);
+const Color textSecondaryDark = Color(0xFF94A3B8);
+const Color textPrimaryLight = Color(0xFF0F172A);
+const Color textSecondaryLight = Color(0xFF64748B);
+
+// Subtle Border Colors
+const Color borderDark = Color(0xFF183840);
+const Color borderLight = Color(0xFFE2E8F0);

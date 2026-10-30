@@ -7,183 +7,154 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDarkMode ? Colors.white : colorGunmetal;
-    final mutedTextColor =
-        isDarkMode
-            ? Colors.white.withValues(alpha: 0.7)
-            : colorCaribbeanCurrent;
+    final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
+    final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? colorGunmetal : const Color(0xFFF9FAFB),
+      backgroundColor: isDarkMode ? colorGunmetal : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: isDarkMode ? Colors.white : colorGunmetal,
+            color: primaryTextColor,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        title: Text(
+          'About',
+          style: TextStyle(
+            color: primaryTextColor,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Image.asset(
-              'assets/images/logo2.png', // Keeping existing logo
-              height: 80,
+              'assets/images/logo2.png',
+              height: 64,
               fit: BoxFit.contain,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'ChromaShift is an intelligent wallpaper scheduler that automatically adapts your device\'s appearance to match your daily rhythm. Wake up to energizing morning scenes, focus with calming afternoon backdrops, and wind down with serene evening imagery—all without lifting a finger.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: textColor, height: 1.5),
-            ),
-            const SizedBox(height: 32),
-            _buildSectionTitle('How It Works', isDarkMode),
-            const SizedBox(height: 12),
-            Text(
-              'Simply assign your favorite wallpapers to different times of day. ChromaShift seamlessly transitions between them, creating a dynamic visual experience that flows with your schedule. Whether you prefer nature at dawn, minimalist designs during work hours, or vibrant art in the evening, your device becomes a canvas that evolves from sunrise to sunset.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                color: mutedTextColor,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 32),
-            _buildSectionTitle('Key Features', isDarkMode),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color:
-                    isDarkMode
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color:
-                      isDarkMode
-                          ? colorCaribbeanCurrent.withValues(alpha: 0.2)
-                          : colorPersianOrange.withValues(alpha: 0.2),
+              errorBuilder: (_, __, ___) => const Text(
+                'ChromaShift',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: colorPersianOrange,
                 ),
-                boxShadow: [
-                  if (!isDarkMode)
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  _buildFeatureItem(
-                    'Automatic wallpaper switching based on time of day',
-                    isDarkMode,
-                  ),
-                  _buildFeatureItem(
-                    'Customizable time slots for morning, afternoon, evening, and night',
-                    isDarkMode,
-                  ),
-                  _buildFeatureItem(
-                    'Support for multiple wallpapers per time period with rotation',
-                    isDarkMode,
-                  ),
-                  _buildFeatureItem(
-                    'Weekend vs. weekday scheduling options',
-                    isDarkMode,
-                  ),
-                  _buildFeatureItem(
-                    'Preview your daily wallpaper timeline',
-                    isDarkMode,
-                  ),
-                  _buildFeatureItem(
-                    'Silent background operation with minimal battery impact',
-                    isDarkMode,
-                  ),
-                ],
               ),
             ),
-            const SizedBox(height: 32),
-            _buildSectionTitle('Why ChromaShift?', isDarkMode),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             Text(
-              'Your environment influences your mood and productivity. ChromaShift brings that same dynamic energy to your digital space, making your device feel fresh and intentional throughout every moment of your day.',
+              'Dynamic wallpapers that evolve with your day.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
-                color: mutedTextColor,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 48),
-            Text(
-              'Version 1.0',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: textColor,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: primaryTextColor,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Developed with ❤️ for those who appreciate the details',
+              'ChromaShift schedules your favorite wallpapers to automatically match your daily routine—from morning focus to evening relaxation.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: mutedTextColor.withValues(alpha: 0.7),
-                fontStyle: FontStyle.italic,
+                color: secondaryTextColor,
+                height: 1.5,
               ),
             ),
-            const SizedBox(height: 50),
+            const SizedBox(height: 32),
+
+            // Features Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: isDarkMode ? colorSurfaceDark : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isDarkMode ? borderDark : borderLight,
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDarkMode ? 0.2 : 0.05),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Capabilities',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: primaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildFeatureRow('Automatic wallpaper switching across daily periods', primaryTextColor, secondaryTextColor),
+                  _buildFeatureRow('Customizable periods with midnight-crossing support', primaryTextColor, secondaryTextColor),
+                  _buildFeatureRow('Multiple wallpapers per period with active selection', primaryTextColor, secondaryTextColor),
+                  _buildFeatureRow('Interactive 24-hour visual timeline', primaryTextColor, secondaryTextColor),
+                  _buildFeatureRow('Battery-conscious native Android AlarmManager integration', primaryTextColor, secondaryTextColor),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 36),
+
+            Text(
+              'Version 1.0.0',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: primaryTextColor,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Crafted for effortless daily atmosphere',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: secondaryTextColor,
+              ),
+            ),
+            const SizedBox(height: 32),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title, bool isDarkMode) {
-    return Text(
-      title.toUpperCase(),
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w900,
-        color: colorPersianOrange,
-        letterSpacing: 1.5,
-      ),
-    );
-  }
-
-  Widget _buildFeatureItem(String text, bool isDarkMode) {
+  Widget _buildFeatureRow(String text, Color primary, Color secondary) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '•',
-            style: TextStyle(
-              color: colorPersianOrange,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.check_circle_outline, color: colorPersianOrange, size: 16),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 14,
-                color:
-                    isDarkMode
-                        ? Colors.white.withValues(alpha: 0.9)
-                        : colorGunmetal,
+                fontSize: 13,
+                color: primary,
                 height: 1.4,
               ),
             ),

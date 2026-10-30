@@ -68,6 +68,9 @@ public class AsyncWallpaperPlugin extends Application implements FlutterPlugin, 
 
         @Override
         public void onBitmapFailed(Exception e, Drawable errorDrawable) {
+            if (res != null) {
+                res.error("LOAD_ERROR", e != null ? e.getMessage() : "Failed to load image", null);
+            }
         }
 
         @Override
@@ -84,6 +87,9 @@ public class AsyncWallpaperPlugin extends Application implements FlutterPlugin, 
 
         @Override
         public void onBitmapFailed(Exception e, Drawable errorDrawable) {
+            if (res != null) {
+                res.error("LOAD_ERROR", e != null ? e.getMessage() : "Failed to load image", null);
+            }
         }
 
         @Override
@@ -100,6 +106,9 @@ public class AsyncWallpaperPlugin extends Application implements FlutterPlugin, 
 
         @Override
         public void onBitmapFailed(Exception e, Drawable errorDrawable) {
+            if (res != null) {
+                res.error("LOAD_ERROR", e != null ? e.getMessage() : "Failed to load image", null);
+            }
         }
 
         @Override
@@ -116,6 +125,9 @@ public class AsyncWallpaperPlugin extends Application implements FlutterPlugin, 
 
         @Override
         public void onBitmapFailed(Exception e, Drawable errorDrawable) {
+            if (res != null) {
+                res.error("LOAD_ERROR", e != null ? e.getMessage() : "Failed to load image", null);
+            }
         }
 
         @Override
@@ -168,105 +180,198 @@ public class AsyncWallpaperPlugin extends Application implements FlutterPlugin, 
         if (call.method.equals("getPlatformVersion")) {
             result.success("Android " + android.os.Build.VERSION.RELEASE);
         } else if (call.method.equals("set_wallpaper")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+            
+            if (url == null) {
+                result.error("INVALID_ARGUMENT", "URL is null", null);
+                return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load(url).into(target);
+            try {
+                Picasso.get().load(url).into(target);
+            } catch (Exception e) {
+                result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
         } else if (call.method.equals("set_wallpaper_file")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+            if (url == null) {
+                result.error("INVALID_ARGUMENT", "URL is null", null);
+                return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load("file://" + url).into(target);
+            try {
+                Picasso.get().load("file://" + url).into(target);
+            } catch (Exception e) {
+                result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
 
         } else if (call.method.equals("set_lock_wallpaper")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
-            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load(url).into(target1);
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+            if (url == null) {
+                result.error("INVALID_ARGUMENT", "URL is null", null);
+                return;
             }
-            if (goToHome)
-                home();
+
+            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
+            try {
+                Picasso.get().load(url).into(target1);
+                
+                 // Picasso handles async background bitmap loading into targets
+                if (goToHome)
+                    home();
+            } catch (Exception e) {
+                 result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
 
         } else if (call.method.equals("set_home_wallpaper")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
-            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load(url).into(target2);
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+            if (url == null) {
+                result.error("INVALID_ARGUMENT", "URL is null", null);
+                return;
             }
-            if (goToHome)
-                home();
+
+            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
+             try {
+                Picasso.get().load(url).into(target2);
+
+                if (goToHome)
+                    home();
+             } catch (Exception e) {
+                 result.error("LOAD_ERROR", e.getMessage(), null);
+             }
             // result.success(1);
 
         } else if (call.method.equals("set_both_wallpaper")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
-            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load(url).into(target3);
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+            if (url == null) {
+                 result.error("INVALID_ARGUMENT", "URL is null", null);
+                 return;
             }
-            if (goToHome)
-                home();
+
+            android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
+            try {
+                Picasso.get().load(url).into(target3);
+
+                if (goToHome)
+                    home();
+            } catch (Exception e) {
+                 result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
 
         } else if (call.method.equals("set_lock_wallpaper_file")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+            if (url == null) {
+                 result.error("INVALID_ARGUMENT", "URL is null", null);
+                 return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load("file://" + url).into(target1);
-            if (goToHome)
-                home();
+             try {
+                Picasso.get().load("file://" + url).into(target1);
+                if (goToHome)
+                    home();
+             } catch (Exception e) {
+                 result.error("LOAD_ERROR", e.getMessage(), null);
+             }
             // result.success(1);
 
         } else if (call.method.equals("set_home_wallpaper_file")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+             if (url == null) {
+                 result.error("INVALID_ARGUMENT", "URL is null", null);
+                 return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load("file://" + url).into(target2);
-            if (goToHome)
-                home();
+            try {
+                Picasso.get().load("file://" + url).into(target2);
+                if (goToHome)
+                    home();
+            } catch (Exception e) {
+                result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
 
         } else if (call.method.equals("set_both_wallpaper_file")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+             if (url == null) {
+                 result.error("INVALID_ARGUMENT", "URL is null", null);
+                 return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            Picasso.get().load("file://" + url).into(target3);
-            if (goToHome)
-                home();
+            try {
+                Picasso.get().load("file://" + url).into(target3);
+                if (goToHome)
+                    home();
+            } catch (Exception e) {
+                result.error("LOAD_ERROR", e.getMessage(), null);
+            }
             // result.success(1);
 
         } else if (call.method.equals("set_video_wallpaper")) {
-            String url = call.argument("url"); // .argument returns the correct type
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            String url = call.argument("url");
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
+
+             if (url == null) {
+                 result.error("INVALID_ARGUMENT", "URL is null", null);
+                 return;
+            }
+
             android.util.Log.i("Arguments ", "configureFlutterEngine: " + url);
-            // Picasso.get().load("file://" + url).into(target3);
-            copyFile(new File(url), new File(activity.getFilesDir().toPath() + "/file.mp4"));
-            redirectToLiveWallpaper = false;
-            VideoLiveWallpaper mVideoLiveWallpaper = new VideoLiveWallpaper();
-            mVideoLiveWallpaper.setToWallPaper(context);
-            result.success(true);
+            try {
+                // Picasso.get().load("file://" + url).into(target3);
+                copyFile(new File(url), new File(activity.getFilesDir().toPath() + "/file.mp4"));
+                redirectToLiveWallpaper = false;
+                VideoLiveWallpaper mVideoLiveWallpaper = new VideoLiveWallpaper();
+                mVideoLiveWallpaper.setToWallPaper(context);
+                result.success(true);
+            } catch (Exception e) {
+                result.error("VIDEO_ERROR", e.getMessage(), null);
+            }
 
         }
         else if (call.method.equals("open_wallpaper_chooser")) {
-            goToHome = call.argument("goToHome"); // .argument returns the correct type
+            Boolean goToHomeArg = call.argument("goToHome");
+            goToHome = goToHomeArg != null ? goToHomeArg : false;
             // TODO: Add logic
-            VideoLiveWallpaper mVideoLiveWallpaper = new VideoLiveWallpaper();
-            mVideoLiveWallpaper.openWallpaperChooser(context);
-            result.success(true);
+            try {
+                VideoLiveWallpaper mVideoLiveWallpaper = new VideoLiveWallpaper();
+                mVideoLiveWallpaper.openWallpaperChooser(context);
+                result.success(true);
+            } catch (Exception e) {
+                result.error("CHOOSER_ERROR", e.getMessage(), null);
+            }
         }
         else {
             result.notImplemented();
