@@ -264,7 +264,7 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'ChromaShift 1.0.0',
+                    'ChromaShift 1.1.0',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

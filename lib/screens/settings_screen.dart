@@ -433,7 +433,7 @@ class SettingsScreen extends StatelessWidget {
 
           Center(
             child: Text(
-              'ChromaShift v1.0.0 • Private & Secure',
+              'ChromaShift v1.1.0 • Private & Secure',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
