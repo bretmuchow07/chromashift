@@ -102,28 +102,14 @@ object BackgroundWallpaperScheduler {
                     flags
                 )
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            nearestFutureMillis,
-                            pendingIntent
-                        )
-                    } else {
-                        alarmManager.setAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            nearestFutureMillis,
-                            pendingIntent
-                        )
-                    }
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
                         nearestFutureMillis,
                         pendingIntent
                     )
                 } else {
-                    alarmManager.setExact(
+                    alarmManager.set(
                         AlarmManager.RTC_WAKEUP,
                         nearestFutureMillis,
                         pendingIntent
@@ -240,7 +226,14 @@ object BackgroundWallpaperScheduler {
             try {
                 val wallpaperManager = WallpaperManager.getInstance(context)
                 if (url.startsWith("http://") || url.startsWith("https://")) {
-                    val connection = URL(url).openConnection() as HttpURLConnection
+                    val targetUrl = if (url.startsWith("http://")) {
+                        Log.w(TAG, "Upgrading unencrypted HTTP URL to HTTPS: $url")
+                        url.replaceFirst("http://", "https://")
+                    } else {
+                        url
+                    }
+                    val connection = URL(targetUrl).openConnection() as HttpURLConnection
+                    connection.instanceFollowRedirects = true
                     connection.doInput = true
                     connection.connectTimeout = 10000
                     connection.readTimeout = 10000
@@ -248,6 +241,7 @@ object BackgroundWallpaperScheduler {
                     val inputStream = connection.inputStream
                     val bitmap = BitmapFactory.decodeStream(inputStream)
                     inputStream.close()
+                    connection.disconnect()
                     if (bitmap != null) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                             wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)

@@ -1,17 +1,19 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../providers/app_provider.dart';
 import '../models/types.dart';
-import '../widgets/glass_container.dart';
 import '../constants.dart';
+import '../services/wallpaper_file_service.dart';
 
 class GalleryScreen extends StatelessWidget {
   const GalleryScreen({super.key});
 
   Future<void> _pickImage(BuildContext context, AppProvider provider) async {
+    HapticFeedback.lightImpact();
     try {
       final FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.image,
@@ -23,17 +25,28 @@ class GalleryScreen extends StatelessWidget {
         final name = file.name;
 
         if (path != null) {
+          final persistedPath = await WallpaperFileService.persistPickedImage(
+            sourcePath: path,
+            fileName: name,
+          );
           final newWp = Wallpaper(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
-            url: path,
+            url: persistedPath,
             name: name,
           );
           provider.addUploadedWallpaper(newWp);
+          HapticFeedback.mediumImpact();
 
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Added "$name" to collection'),
+                content: Row(
+                  children: [
+                    const Icon(LucideIcons.checkCircle, color: Colors.white, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('Saved "$name" to private sandbox')),
+                  ],
+                ),
                 backgroundColor: colorPersianOrange,
               ),
             );
@@ -57,6 +70,7 @@ class GalleryScreen extends StatelessWidget {
     AppProvider provider,
     Wallpaper wallpaper,
   ) {
+    HapticFeedback.lightImpact();
     final isDarkMode = provider.darkMode;
     final primaryTextColor = isDarkMode ? textPrimaryDark : textPrimaryLight;
     final secondaryTextColor = isDarkMode ? textSecondaryDark : textSecondaryLight;
@@ -79,7 +93,7 @@ class GalleryScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Assign Wallpaper',
+                      'Assign to Period',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -176,6 +190,7 @@ class GalleryScreen extends StatelessWidget {
                           size: 20,
                         ),
                         onTap: () {
+                          HapticFeedback.selectionClick();
                           provider.assignWallpaperToSlot(wallpaper, slot.id);
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -198,6 +213,7 @@ class GalleryScreen extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, AppProvider provider, Wallpaper wallpaper) {
+    HapticFeedback.lightImpact();
     final isDarkMode = provider.darkMode;
     showDialog(
       context: context,
@@ -213,10 +229,11 @@ class GalleryScreen extends StatelessWidget {
           ),
         ),
         content: Text(
-          'This will remove "${wallpaper.name}" from your collection and from any scheduled periods.',
+          'This will remove "${wallpaper.name}" from your collection and permanently delete its cached file from private sandbox storage.',
           style: TextStyle(
             color: isDarkMode ? textSecondaryDark : textSecondaryLight,
             fontSize: 14,
+            height: 1.4,
           ),
         ),
         actions: [
@@ -226,8 +243,15 @@ class GalleryScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () {
+              HapticFeedback.mediumImpact();
               provider.removeUploadedWallpaper(wallpaper.id);
               Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Deleted "${wallpaper.name}"'),
+                  backgroundColor: Colors.redAccent,
+                ),
+              );
             },
             child: const Text(
               'Delete',
@@ -237,6 +261,16 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<String> _getAssignedSlotNames(AppProvider provider, String wallpaperId) {
+    final names = <String>[];
+    for (final slot in provider.slots) {
+      if (slot.wallpapers.any((w) => w.id == wallpaperId)) {
+        names.add(slot.name);
+      }
+    }
+    return names;
   }
 
   @override
@@ -251,13 +285,45 @@ class GalleryScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Wallpapers',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: primaryTextColor,
-            ),
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Wallpapers',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: primaryTextColor,
+                ),
+              ),
+              // Sandbox Storage Pill
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colorPersianOrange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorPersianOrange.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(LucideIcons.shieldCheck, size: 14, color: colorPersianOrange),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${WallpaperFileService.formatBytes(provider.storageBytes)} Sandbox',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: colorPersianOrange,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 
@@ -266,7 +332,7 @@ class GalleryScreen extends StatelessWidget {
             onTap: () => _pickImage(context, provider),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+              padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
               decoration: BoxDecoration(
                 border: Border.all(
                   color: colorPersianOrange.withValues(alpha: 0.35),
@@ -292,7 +358,7 @@ class GalleryScreen extends StatelessWidget {
                       color: colorPersianOrange,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     'Import from Device',
                     style: TextStyle(
@@ -303,7 +369,8 @@ class GalleryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Choose photos to assign to scheduled periods',
+                    'Photos are saved securely inside the app sandbox with zero external permissions',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       color: secondaryTextColor,
@@ -331,7 +398,7 @@ class GalleryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'No wallpapers yet',
+                    'No wallpapers imported yet',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -340,7 +407,7 @@ class GalleryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Images you import will be saved here for your schedule.',
+                    'Import pictures above to assign distinct wallpapers to each time of day.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
@@ -372,6 +439,8 @@ class GalleryScreen extends StatelessWidget {
               itemCount: provider.uploadedWallpapers.length,
               itemBuilder: (ctx, index) {
                 final wp = provider.uploadedWallpapers[index];
+                final assignedSlots = _getAssignedSlotNames(provider, wp.id);
+
                 return Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
@@ -401,7 +470,39 @@ class GalleryScreen extends StatelessWidget {
                               ),
                             ),
 
-                      // Overlay Controls
+                      // Assigned Slots Badge at Top
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        right: 8,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: assignedSlots.isNotEmpty
+                                    ? colorPersianOrange.withValues(alpha: 0.9)
+                                    : Colors.black.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                assignedSlots.isNotEmpty
+                                    ? assignedSlots.join(', ')
+                                    : 'Unassigned',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Bottom Overlay Controls
                       Positioned(
                         bottom: 0,
                         left: 0,
@@ -413,7 +514,7 @@ class GalleryScreen extends StatelessWidget {
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,
                               colors: [
-                                Colors.black.withValues(alpha: 0.85),
+                                Colors.black.withValues(alpha: 0.88),
                                 Colors.transparent,
                               ],
                             ),

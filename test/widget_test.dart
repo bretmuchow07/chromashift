@@ -75,8 +75,8 @@ void main() {
       final slots2 = getDefaultSlots();
 
       expect(identical(slots1, slots2), isFalse);
-      slots1.first.name = 'Modified Dawn';
-      expect(slots2.first.name, 'Dawn');
+      slots1.first.isEnabled = false;
+      expect(slots2.first.isEnabled, true);
     });
   });
 }

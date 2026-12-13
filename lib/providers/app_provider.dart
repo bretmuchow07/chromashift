@@ -10,6 +10,7 @@ import 'package:async_wallpaper/async_wallpaper.dart';
 import '../models/types.dart';
 import '../constants.dart';
 import '../services/background_scheduler.dart';
+import '../services/wallpaper_file_service.dart';
 
 class AppProvider with ChangeNotifier {
   List<TimeSlot> _slots = getDefaultSlots();
@@ -23,6 +24,7 @@ class AppProvider with ChangeNotifier {
   DateTime _currentTime = DateTime.now();
   Timer? _timer;
   bool _isInitialized = false;
+  int _storageBytes = 0;
 
   List<TimeSlot> get slots => _slots;
   bool get isSchedulingEnabled => _isSchedulingEnabled;
@@ -33,6 +35,45 @@ class AppProvider with ChangeNotifier {
   bool get adaptiveAlerts => _adaptiveAlerts;
   bool get neuralSmoothing => _neuralSmoothing;
   bool get isInitialized => _isInitialized;
+  int get storageBytes => _storageBytes;
+
+  /// Calculates the next upcoming scheduled transition
+  ({TimeSlot slot, DateTime triggerTime})? get nextTransition {
+    if (!_isSchedulingEnabled || _slots.isEmpty) return null;
+    final enabledSlots = _slots.where((s) => s.isEnabled).toList();
+    if (enabledSlots.isEmpty) return null;
+
+    final now = _currentTime;
+    DateTime? nearest;
+    TimeSlot? nearestSlot;
+
+    for (final slot in enabledSlots) {
+      final parts = slot.startTime.split(':');
+      if (parts.length < 2) continue;
+      final hour = int.tryParse(parts[0]) ?? 0;
+      final min = int.tryParse(parts[1]) ?? 0;
+
+      var candidate = DateTime(now.year, now.month, now.day, hour, min, 0);
+      if (candidate.isBefore(now) || candidate.isAtSameMomentAs(now)) {
+        candidate = candidate.add(const Duration(days: 1));
+      }
+
+      if (nearest == null || candidate.isBefore(nearest)) {
+        nearest = candidate;
+        nearestSlot = slot;
+      }
+    }
+
+    if (nearest != null && nearestSlot != null) {
+      return (slot: nearestSlot, triggerTime: nearest);
+    }
+    return null;
+  }
+
+  Future<void> refreshStorageBytes() async {
+    _storageBytes = await WallpaperFileService.getTotalStorageBytes();
+    notifyListeners();
+  }
 
   TimeSlot? get activeSlot {
     if (_activeSlotId == null) return null;
@@ -59,6 +100,7 @@ class AppProvider with ChangeNotifier {
     _checkActiveSlot();
     _startTimer();
     await BackgroundScheduler.syncSchedule();
+    await refreshStorageBytes();
     notifyListeners();
   }
 
@@ -247,10 +289,15 @@ class AppProvider with ChangeNotifier {
   void addUploadedWallpaper(Wallpaper wallpaper) {
     _uploadedWallpapers.add(wallpaper);
     _saveState();
+    refreshStorageBytes();
     notifyListeners();
   }
 
   void removeUploadedWallpaper(String id) {
+    final toRemove = _uploadedWallpapers.where((w) => w.id == id).toList();
+    for (final wp in toRemove) {
+      WallpaperFileService.deleteWallpaperFile(wp.url);
+    }
     _uploadedWallpapers.removeWhere((w) => w.id == id);
 
     // Also remove from any assigned slots to prevent broken references
@@ -262,6 +309,7 @@ class AppProvider with ChangeNotifier {
     }
 
     _saveState();
+    refreshStorageBytes();
     notifyListeners();
   }
 

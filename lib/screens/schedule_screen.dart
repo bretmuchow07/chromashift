@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,6 +9,7 @@ import '../models/types.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/edit_slot_dialog.dart';
 import '../constants.dart';
+import '../services/wallpaper_file_service.dart';
 
 class ScheduleScreen extends StatelessWidget {
   const ScheduleScreen({super.key});
@@ -101,10 +103,15 @@ class ScheduleScreen extends StatelessWidget {
                               type: FileType.image,
                             );
                             if (result != null && result.files.single.path != null) {
+                              final pickedFile = result.files.single;
+                              final persistedPath = await WallpaperFileService.persistPickedImage(
+                                sourcePath: pickedFile.path!,
+                                fileName: pickedFile.name,
+                              );
                               final newWp = Wallpaper(
                                 id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                url: result.files.single.path!,
-                                name: result.files.single.name,
+                                url: persistedPath,
+                                name: pickedFile.name,
                               );
                               provider.addUploadedWallpaper(newWp);
                               provider.assignWallpaperToSlot(newWp, slot.id);
@@ -392,8 +399,11 @@ class _SlotCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Switch(
                       value: slot.isEnabled,
-                      onChanged: (_) => provider.toggleSlot(slot.id),
-                      activeColor: Colors.white,
+                      onChanged: (_) {
+                        HapticFeedback.lightImpact();
+                        provider.toggleSlot(slot.id);
+                      },
+                      activeThumbColor: Colors.white,
                       activeTrackColor: colorPersianOrange,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -438,7 +448,10 @@ class _SlotCard extends StatelessWidget {
                     final isActiveWp = i == slot.activeWallpaperIndex;
 
                     return GestureDetector(
-                      onTap: () => provider.setActiveWallpaperForSlot(slot.id, i),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        provider.setActiveWallpaperForSlot(slot.id, i);
+                      },
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [

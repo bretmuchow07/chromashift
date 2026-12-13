@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'providers/app_provider.dart';
@@ -165,7 +166,10 @@ class _MainScreenState extends State<MainScreen> {
                           _HeaderAction(
                             icon: LucideIcons.clock,
                             isActive: provider.isSchedulingEnabled,
-                            onTap: provider.toggleScheduling,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              provider.toggleScheduling();
+                            },
                             isDarkMode: isDarkMode,
                             tooltip: provider.isSchedulingEnabled
                                 ? 'Scheduling is Active'
@@ -175,7 +179,10 @@ class _MainScreenState extends State<MainScreen> {
                           _HeaderAction(
                             icon: isDarkMode ? LucideIcons.sun : LucideIcons.moon,
                             isActive: false,
-                            onTap: provider.toggleDarkMode,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              provider.toggleDarkMode();
+                            },
                             isDarkMode: isDarkMode,
                             tooltip: isDarkMode ? 'Switch to Light' : 'Switch to Dark',
                           ),
@@ -228,28 +235,40 @@ class _MainScreenState extends State<MainScreen> {
             icon: LucideIcons.home,
             label: "Home",
             isSelected: _currentIndex == 0,
-            onTap: () => setState(() => _currentIndex = 0),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _currentIndex = 0);
+            },
             isDarkMode: isDarkMode,
           ),
           _NavBarItem(
             icon: LucideIcons.layers,
             label: "Schedule",
             isSelected: _currentIndex == 1,
-            onTap: () => setState(() => _currentIndex = 1),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _currentIndex = 1);
+            },
             isDarkMode: isDarkMode,
           ),
           _NavBarItem(
             icon: LucideIcons.image,
             label: "Wallpapers",
             isSelected: _currentIndex == 2,
-            onTap: () => setState(() => _currentIndex = 2),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _currentIndex = 2);
+            },
             isDarkMode: isDarkMode,
           ),
           _NavBarItem(
             icon: LucideIcons.settings,
             label: "Settings",
             isSelected: _currentIndex == 3,
-            onTap: () => setState(() => _currentIndex = 3),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _currentIndex = 3);
+            },
             isDarkMode: isDarkMode,
           ),
         ],
